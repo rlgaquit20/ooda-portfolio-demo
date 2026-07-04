@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Ledger — Sample Reconciliation Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #FAF7F0;
+    --paper-line: #E4DFD1;
+    --panel: #FFFFFF;
+    --ink: #202D27;
+    --ink-soft: #5B6660;
+    --ink-faint: #8A9289;
+    --ledger: #2F6F4E;
+    --ledger-dark: #204E36;
+    --ledger-soft: #E4EEE6;
+    --flag: #A9662A;
+    --flag-soft: #F5E7D4;
+    --flag-dark: #7A481B;
+    --gold: #9C7A2E;
+    --gold-soft: #F1E9D3;
+    --rule: #D9D3C0;
+    --shadow: 0 1px 2px rgba(32,45,39,0.04), 0 6px 20px rgba(32,45,39,0.06);
+    --radius: 3px;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin:0;
+    background: var(--paper);
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 2.1em;
+    background-position: 0 7.4em;
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .figure{ font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  /* ---- disclaimer strip ---- */
+  .disclaimer{
+    background: var(--ledger-dark);
+    color: #EFEADC;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    text-align: center;
+    padding: 8px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .disclaimer strong{ color: #fff; }
+
+  /* ---- header ---- */
+  .wrap{ max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+
+  header.top{
+    padding: 40px 0 22px 0;
+    border-bottom: 2px solid var(--ink);
+  }
+  .eyebrow{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ledger-dark);
+    margin: 0 0 10px 0;
+  }
+  h1.title{
+    font-family: 'Source Serif 4', serif;
+    font-weight: 600;
+    font-size: 40px;
+    line-height: 1.08;
+    margin: 0 0 10px 0;
+    color: var(--ink);
+  }
+  .subtitle{
+    font-size: 15px;
+    color: var(--ink-soft);
+    max-width: 640px;
+    line-height: 1.5;
+  }
+  .subtitle b{ color: var(--ink); }
+
+  /* ---- KPI strip ---- */
+  .kpi-row{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--ink);
+    margin: 26px 0 6px 0;
+    border: 1px solid var(--ink);
+  }
+  .kpi{
+    background: var(--panel);
+    padding: 18px 20px;
+  }
+  .kpi-label{
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    margin-bottom: 8px;
+  }
+  .kpi-value{
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .kpi-value.flagged{ color: var(--flag-dark); }
+  .kpi-value.green{ color: var(--ledger-dark); }
+  .kpi-sub{ font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+
+  footer.attribution{
+    margin-top: 60px;
+    padding: 22px 0 40px 0;
+    border-top: 1px solid var(--rule);
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    line-height: 1.6;
+  }
+
+  /* ---- tab nav styled as folder tabs ---- */
+  nav.tabs{
+    display:flex;
+    gap: 6px;
+    margin-top: 30px;
+    padding-top: 10px;
+  }
+  .tab-btn{
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    background: #EFEAE0;
+    color: var(--ink-soft);
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    padding: 11px 20px 13px 20px;
+    border-radius: 6px 6px 0 0;
+    cursor: pointer;
+    position: relative;
+    top: 1px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .tab-btn:hover{ background: #F5F1E7; color: var(--ink); }
+  .tab-btn.active{
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--ink);
+    border-bottom: 1px solid var(--panel);
+    font-weight: 600;
+  }
+  .tab-count{
+    display:inline-block;
+    margin-left: 7px;
+    background: var(--flag);
+    color: #fff;
+    font-size: 10.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 1px 6px;
+    border-radius: 10px;
+    vertical-align: 1px;
+  }
+
+  section.panel{
+    border: 1px solid var(--ink);
+    border-top: none;
+    background: var(--panel);
+    padding: 30px 30px 34px 30px;
+    box-shadow: var(--shadow);
+    min-height: 300px;
+  }
+  .panel-note{
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--ledger-soft);
+    border-left: 3px solid var(--ledger);
+    padding: 10px 14px;
+    margin: 0 0 22px 0;
+    line-height: 1.55;
+  }
+  .panel-note b{ color: var(--ledger-dark); }
+
+  .hidden{ display:none !important; }
+
+  /* ---- reconciliation summary line ---- */
+  .recon-summary{
+    display:flex;
+    align-items:baseline;
+    gap: 10px;
+    font-size: 15px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .recon-summary .figure{ font-size: 18px; font-weight:600; color: var(--flag-dark); }
+
+  /* filter chips */
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 20px; }
+  .chip{
+    font-size: 12.5px;
+    padding: 6px 13px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    cursor:pointer;
+    color: var(--ink-soft);
+    background: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    transition: all .12s ease;
+  }
+  .chip:hover{ border-color: var(--ink); color: var(--ink); }
+  .chip.active{ background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  /* exception rows */
+  .exception{
+    display:grid;
+    grid-template-columns: 92px 150px 1fr 110px 150px;
+    gap: 14px;
+    align-items:start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 13.5px;
+  }
+  .exception:last-child{ border-bottom:none; }
+  .exception .date{ color: var(--ink-faint); font-family:'IBM Plex Mono', monospace; font-size: 12.5px; }
+  .exception .prop-tag{
+    display:inline-block;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--ledger-soft);
+    color: var(--ledger-dark);
+    width: fit-content;
+  }
+  .exception .prop-tag.luxury{ background: var(--gold-soft); color: var(--gold); }
+  .exception .desc{ line-height:1.5; }
+  .exception .desc .reason{ color: var(--flag-dark); font-size: 12.5px; margin-top: 3px; display:block; }
+  .exception .amt{ text-align:right; font-weight:600; }
+  .exception .amt.neg{ color: var(--ink); }
+  .exception .amt.pos{ color: var(--ledger-dark); }
+  .exception .action{ text-align:right; }
+
+  .stamp-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #fff;
+    border: 1.5px solid var(--flag);
+    color: var(--flag-dark);
+    padding: 5px 10px;
+    border-radius: 3px;
+    cursor:pointer;
+    transition: all .12s ease;
+  }
+  .stamp-btn:hover{ background: var(--flag-soft); }
+  .stamp-btn.reviewed{
+    border-color: var(--ledger);
+    color: var(--ledger-dark);
+    background: var(--ledger-soft);
+    cursor: default;
+  }
+
+  .stamp{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 4px 11px;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    transform: rotate(-2deg);
+  }
+  .stamp.balanced{ color: var(--ledger); }
+  .stamp.pending{ color: var(--flag); transform: rotate(2deg); }
+
+  /* property selector cards */
+  .prop-select{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+  .prop-card{
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 13px 14px;
+    cursor: pointer;
+    background: #fff;
+    transition: all .12s ease;
+  }
+  .prop-card:hover{ border-color: var(--ink-soft); }
+  .prop-card.active{ border-color: var(--ink); background: var(--ledger-soft); box-shadow: var(--shadow); }
+  .prop-card .name{ font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .prop-card .type{ font-size: 11.5px; color: var(--ink-soft); }
+  .prop-card .tier-tag{
+    display:inline-block;
+    margin-top:7px;
+    font-size: 10px;
+    font-family:'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--ledger-soft);
+    color: var(--ledger-dark);
+  }
+  .prop-card.luxury .tier-tag{ background: var(--gold-soft); color: var(--gold); }
+
+  /* statement layout */
+  .statement-head{
+    display:flex;
+    justify-content: space-between;
+    align-items:flex-start;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 18px;
+  }
+  .statement-head .prop-name{ font-family:'Source Serif 4', serif; font-size: 24px; font-weight:600; }
+  .statement-head .prop-meta{ font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+
+  h3.block-title{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-faint);
+    margin: 26px 0 10px 0;
+    font-weight: 600;
+  }
+
+  table.ledger-table{ width:100%; border-collapse: collapse; font-size: 13.5px; }
+  table.ledger-table th{
+    text-align:left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--ink);
+  }
+  table.ledger-table td{
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  table.ledger-table td.num, table.ledger-table th.num{ text-align:right; }
+  table.ledger-table tr.total-row td{
+    border-top: 2px solid var(--ink);
+    border-bottom: none;
+    font-weight: 700;
+    padding-top: 12px;
+  }
+  .linked-tag{
+    font-size: 10.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink-faint);
+  }
+
+  .net-payout{
+    margin-top: 22px;
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    background: var(--ledger-soft);
+    border: 1px solid var(--ledger);
+    padding: 16px 20px;
+    border-radius: 4px;
+  }
+  .net-payout .label{ font-size: 13px; color: var(--ledger-dark); font-weight:600; text-transform:uppercase; letter-spacing:0.04em; }
+  .net-payout .value{ font-size: 26px; font-weight:700; color: var(--ledger-dark); }
+
+  .pending-note{
+    margin-top: 12px;
+    font-size: 12.5px;
+    color: var(--flag-dark);
+    background: var(--flag-soft);
+    border-left: 3px solid var(--flag);
+    padding: 9px 13px;
+  }
+
+  /* margin tab */
+  .margin-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+  .margin-card{
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 16px 16px 14px 16px;
+  }
+  .margin-card.luxury{ border-color: var(--gold); }
+  .margin-card .name{ font-size: 13.5px; font-weight:600; margin-bottom: 10px; }
+  .margin-card .row{ display:flex; justify-content:space-between; font-size: 12.5px; padding: 4px 0; color: var(--ink-soft); }
+  .margin-card .row.strong{ color: var(--ink); font-weight:600; border-top: 1px solid var(--rule); margin-top:6px; padding-top:8px; }
+  .margin-card .pct{ font-size: 22px; font-weight:700; color: var(--ledger-dark); margin-top: 8px; }
+  .margin-card.low .pct{ color: var(--flag-dark); }
+
+  .bar-chart{ margin: 6px 0 28px 0; }
+  .bar-row{ display:flex; align-items:center; gap: 14px; margin-bottom: 14px; }
+  .bar-row .bar-label{ width: 168px; font-size: 13px; flex-shrink:0; }
+  .bar-row .bar-track{ flex:1; background: #EFEAE0; border-radius: 3px; height: 22px; position:relative; overflow:hidden; }
+  .bar-row .bar-fill{ height:100%; border-radius: 3px 0 0 3px; background: var(--ledger); display:flex; align-items:center; }
+  .bar-row .bar-fill.luxury{ background: var(--gold); }
+  .bar-row .bar-fill.low{ background: var(--flag); }
+  .bar-row .bar-val{ width: 60px; text-align:right; font-size: 13px; font-weight:600; flex-shrink:0; }
+
+  .insight-box{
+    background: #fff;
+    border: 1px solid var(--ink);
+    border-left: 4px solid var(--ledger);
+    padding: 16px 20px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .insight-box .tag{
+    font-size: 10.5px;
+    font-family:'IBM Plex Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ledger-dark);
+    font-weight:700;
+    display:block;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 760px){
+    .kpi-row{ grid-template-columns: repeat(2,1fr); }
+    .exception{ grid-template-columns: 1fr; gap: 4px; }
+    .exception .amt, .exception .action{ text-align:left; }
+    .prop-select{ grid-template-columns: repeat(2,1fr); }
+    .margin-grid{ grid-template-columns: repeat(2,1fr); }
+    nav.tabs{ flex-wrap:wrap; }
+    h1.title{ font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="disclaimer">SAMPLE PORTFOLIO — Illustrative data prepared by <strong>Ralph Lauren Gaquit</strong> for a bookkeeping-workflow demonstration. No real property, guest, or financial data is used.</div>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Portfolio Ledger · August Reconciliation Cycle</p>
+    <h1 class="title">Every dollar, tied to a property and a reservation.</h1>
+    <p class="subtitle">A working simulation of a 4-property short-term rental portfolio — <b>3 standard properties</b> and <b>1 Olympus Estates luxury property</b> — built to show how reconciliation, owner statements, and contribution margin can flow from one clean source of transaction data.</p>
+
+    <div class="kpi-row" id="kpiRow"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="recon">Reconciliation Exceptions <span class="tab-count" id="excCount"></span></button>
+    <button class="tab-btn" data-tab="statements">Owner Statements</button>
+    <button class="tab-btn" data-tab="margin">Contribution Margin</button>
+  </nav>
+
+  <section class="panel" id="panel-recon">
+    <p class="panel-note"><b>Why this view exists:</b> before any owner statement goes out, every flagged transaction gets resolved. This is the same standard behind a 99%+ categorization accuracy target — nothing ships until the exceptions are cleared.</p>
+    <div class="recon-summary">
+      <span>This cycle flagged</span>
+      <span class="figure" id="reconTotalAmt">$0.00</span>
+      <span>across</span>
+      <span class="figure" id="reconTotalCount">0</span>
+      <span>transactions, before owner statements can be finalized.</span>
+    </div>
+    <div class="chips" id="propChips"></div>
+    <div id="exceptionList"></div>
+  </section>
+
+  <section class="panel hidden" id="panel-statements">
+    <p class="panel-note"><b>Why this view exists:</b> an owner statement is only trustworthy if every line traces back to a real reservation or a real, categorized expense. Select a property to see its full statement.</p>
+    <div class="prop-select" id="propSelectStatements"></div>
+    <div id="statementBody"></div>
+  </section>
+
+  <section class="panel hidden" id="panel-margin">
+    <p class="panel-note"><b>Why this view exists:</b> accurate books are the input — contribution margin per property is the output that actually drives pricing and cost decisions.</p>
+    <div class="margin-grid" id="marginGrid"></div>
+    <h3 class="block-title">Contribution Margin — Portfolio Comparison</h3>
+    <div class="bar-chart" id="marginBars"></div>
+    <div class="insight-box" id="marginInsight"></div>
+  </section>
+
+  <footer class="attribution">
+    Built by Ralph Lauren Gaquit using Claude, as a working demonstration for the Bookkeeper → Financial Analyst role at OODA Management. Every figure above is fictional sample data — no real reservations, guests, or financial records are represented.
+  </footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+
+const properties = [
+  { id:'casitas',  name:'Casitas del Sol',    type:'Condo · 2BR/2BA · Point Loma',       tier:'standard', mgmtRate: 0.15 },
+  { id:'maple',    name:'The Maple House',    type:'Townhome · 3BR/2.5BA · North Park',  tier:'standard', mgmtRate: 0.15 },
+  { id:'sunridge', name:'Sunridge Bungalow',  type:'Single-Family · 2BR/1BA · La Mesa',  tier:'standard', mgmtRate: 0.15 },
+  { id:'marquesa', name:'The Marquesa Estate',type:'Luxury Estate · 5BR/4.5BA · Rancho Santa Fe', tier:'luxury', mgmtRate: 0.12 },
+];
+
+const reservations = [
+  // casitas
+  { id:'R-1187', property:'casitas', checkin:'Jul 2',  checkout:'Jul 5',  guest:'J. Morales', gross: 612.00 },
+  { id:'R-1194', property:'casitas', checkin:'Jul 8',  checkout:'Jul 12', guest:'A. Reyes',   gross: 780.00 },
+  { id:'R-1201', property:'casitas', checkin:'Jul 15', checkout:'Jul 17', guest:'T. Kim',     gross: 410.00 },
+  { id:'R-1209', property:'casitas', checkin:'Jul 22', checkout:'Jul 27', guest:'S. Diaz',    gross: 915.00 },
+  // maple
+  { id:'R-2041', property:'maple', checkin:'Jul 1',  checkout:'Jul 4',  guest:'K. Nguyen',  gross: 540.00 },
+  { id:'R-2050', property:'maple', checkin:'Jul 6',  checkout:'Jul 11', guest:'D. Alvarez', gross: 890.00 },
+  { id:'R-2066', property:'maple', checkin:'Jul 19', checkout:'Jul 24', guest:'M. Chen',    gross: 760.00 },
+  // sunridge
+  { id:'R-3102', property:'sunridge', checkin:'Jul 3',  checkout:'Jul 6',  guest:'L. Petrov', gross: 380.00 },
+  { id:'R-3110', property:'sunridge', checkin:'Jul 13', checkout:'Jul 15', guest:'R. Gomez',  gross: 290.00 },
+  { id:'R-3125', property:'sunridge', checkin:'Jul 25', checkout:'Jul 29', guest:'N. Park',   gross: 460.00 },
+  // marquesa
+  { id:'R-9004', property:'marquesa', checkin:'Jul 1',  checkout:'Jul 7',  guest:'Whitfield Party', gross: 4200.00 },
+  { id:'R-9012', property:'marquesa', checkin:'Jul 10', checkout:'Jul 14', guest:'B. Sorensen',     gross: 2650.00 },
+  { id:'R-9020', property:'marquesa', checkin:'Jul 19', checkout:'Jul 26', guest:'Callahan Group',  gross: 5100.00 },
+];
+
+// expense-side transactions (non-revenue, non-platform-fee — those are derived below)
+const expenses = [
+  // casitas
+  { property:'casitas', date:'Jul 5',  category:'Cleaning Fee', desc:'Turnover cleaning', amount:-85.00, link:'R-1187' },
+  { property:'casitas', date:'Jul 5',  category:'Cleaning Fee', desc:'Turnover cleaning', amount:-85.00, link:'R-1187', flagged:true, flagReason:'Duplicate charge — same cleaner, same date, same reservation as the line above.' },
+  { property:'casitas', date:'Jul 12', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-85.00, link:'R-1194' },
+  { property:'casitas', date:'Jul 17', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-85.00, link:'R-1201' },
+  { property:'casitas', date:'Jul 27', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-85.00, link:'R-1209' },
+  { property:'casitas', date:'Jul 14', category:'Maintenance & Repairs', desc:'HVAC filter replacement + AC service', amount:-120.00 },
+  { property:'casitas', date:'Jul 18', category:'Supplies & Restocking', desc:'SQ *BREWCO SD', amount:-14.50, flagged:true, flagReason:"Vendor name doesn't match known property-supply vendors — confirm business purpose before posting." },
+
+  // maple
+  { property:'maple', date:'Jul 4',  category:'Cleaning Fee', desc:'Turnover cleaning', amount:-95.00, link:'R-2041' },
+  { property:'maple', date:'Jul 11', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-95.00, link:'R-2050' },
+  { property:'maple', date:'Jul 24', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-95.00, link:'R-2066' },
+  { property:'maple', date:'Jul 20', category:'Uncategorized Deposit', desc:'Bank deposit — no reservation ID matched', amount:612.40, flagged:true, flagReason:'Deposit received, no matching reservation found in the booking system — needs manual match before this can post as revenue.' },
+
+  // sunridge
+  { property:'sunridge', date:'Jul 6',  category:'Cleaning Fee', desc:'Turnover cleaning', amount:-75.00, link:'R-3102' },
+  { property:'sunridge', date:'Jul 15', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-75.00, link:'R-3110' },
+  { property:'sunridge', date:'Jul 29', category:'Cleaning Fee', desc:'Turnover cleaning', amount:-75.00, link:'R-3125' },
+  { property:'sunridge', date:'Jul 20', category:'Maintenance & Repairs', desc:'Garbage disposal repair', amount:-95.00 },
+  { property:'sunridge', date:'Jul 9', category:'Supplies & Restocking', desc:'Home Depot #4410', amount:-162.40, flagged:true, flagReason:"Vendor and amount pattern matches The Maple House's usual hardware run on this same date — confirm property assignment." },
+
+  // marquesa
+  { property:'marquesa', date:'Jul 7',  category:'Cleaning Fee', desc:'Turnover cleaning (luxury service tier)', amount:-340.00, link:'R-9004' },
+  { property:'marquesa', date:'Jul 14', category:'Cleaning Fee', desc:'Turnover cleaning (luxury service tier)', amount:-340.00, link:'R-9012' },
+  { property:'marquesa', date:'Jul 26', category:'Cleaning Fee', desc:'Turnover cleaning (luxury service tier)', amount:-340.00, link:'R-9020' },
+  { property:'marquesa', date:'Jul 15', category:'Maintenance & Repairs', desc:'Pool & spa service contract', amount:-180.00 },
+  { property:'marquesa', date:'Jul 16', category:'Guest Refund', desc:'Partial refund issued for early checkout', amount:-145.00, flagged:true, flagReason:'Refund not yet traced back to a specific reservation — confirm which stay this applies to before closing the books.' },
+];
+
+/* ---------------- DERIVED CALCULATIONS ---------------- */
+
+function grossRevenue(propId){
+  return reservations.filter(r=>r.property===propId).reduce((s,r)=>s+r.gross,0);
+}
+function platformFeeTotal(propId){
+  return grossRevenue(propId) * 0.03;
+}
+function expenseTotal(propId, excludeFlaggedRevenue=true){
+  return expenses.filter(e=>e.property===propId && e.amount<0).reduce((s,e)=>s+e.amount,0);
+}
+function mgmtFee(propId){
+  const prop = properties.find(p=>p.id===propId);
+  return grossRevenue(propId) * prop.mgmtRate;
+}
+function netPayout(propId){
+  const rev = grossRevenue(propId);
+  const platform = platformFeeTotal(propId);
+  const exp = expenseTotal(propId); // negative
+  const mgmt = mgmtFee(propId);
+  return rev - platform + exp - mgmt;
+}
+function flaggedForProp(propId){
+  return expenses.filter(e=>e.property===propId && e.flagged);
+}
+function allFlagged(){
+  return expenses.filter(e=>e.flagged);
+}
+function flaggedDollarTotal(){
+  return allFlagged().reduce((s,e)=>s+Math.abs(e.amount),0);
+}
+function contributionMargin(propId){
+  const rev = grossRevenue(propId);
+  const directCosts = platformFeeTotal(propId) - expenseTotal(propId); // positive number of costs
+  const cm = rev - directCosts;
+  return { rev, directCosts, cm, pct: (cm/rev)*100 };
+}
+
+const fmt = n => (n<0 ? '-$'+Math.abs(n).toFixed(2) : '$'+n.toFixed(2));
+const fmtPlain = n => '$'+n.toFixed(2);
+
+/* ---------------- KPI STRIP ---------------- */
+function renderKPIs(){
+  const totalRev = properties.reduce((s,p)=>s+grossRevenue(p.id),0);
+  const totalFlagged = flaggedDollarTotal();
+  const flaggedCount = allFlagged().length;
+  const blendedMargins = properties.map(p=>contributionMargin(p.id).pct);
+  const blendedAvg = blendedMargins.reduce((a,b)=>a+b,0)/blendedMargins.length;
+  const cleanProps = properties.filter(p=>flaggedForProp(p.id).length===0).length;
+
+  const kpiRow = document.getElementById('kpiRow');
+  kpiRow.innerHTML = `
+    <div class="kpi">
+      <div class="kpi-label">Portfolio Revenue (Aug)</div>
+      <div class="kpi-value figure">${fmtPlain(totalRev)}</div>
+      <div class="kpi-sub">4 properties, 13 reservations</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Blended Contribution Margin</div>
+      <div class="kpi-value green figure">${blendedAvg.toFixed(1)}%</div>
+      <div class="kpi-sub">average across portfolio</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Flagged for Review</div>
+      <div class="kpi-value flagged figure">${fmtPlain(totalFlagged)}</div>
+      <div class="kpi-sub">${flaggedCount} transactions across 4 properties</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Properties Fully Reconciled</div>
+      <div class="kpi-value figure">${cleanProps} / ${properties.length}</div>
+      <div class="kpi-sub">before statements can be finalized</div>
+    </div>
+  `;
+  document.getElementById('excCount').textContent = flaggedCount;
+  document.getElementById('reconTotalAmt').textContent = fmtPlain(totalFlagged);
+  document.getElementById('reconTotalCount').textContent = flaggedCount;
+}
+
+/* ---------------- TABS ---------------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.remove('hidden');
+  });
+});
+
+/* ---------------- RECONCILIATION TAB ---------------- */
+let activePropFilter = 'all';
+
+function propTag(propId){
+  const p = properties.find(pp=>pp.id===propId);
+  return `<span class="prop-tag${p.tier==='luxury' ? ' luxury':''}">${p.name}</span>`;
+}
+
+function renderChips(){
+  const chips = document.getElementById('propChips');
+  const all = [{id:'all', name:'All Properties'}, ...properties];
+  chips.innerHTML = all.map(p=>`<div class="chip${activePropFilter===p.id?' active':''}" data-prop="${p.id}">${p.name}</div>`).join('');
+  chips.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      activePropFilter = c.dataset.prop;
+      renderChips();
+      renderExceptions();
+    });
+  });
+}
+
+const reviewedSet = new Set();
+
+function renderExceptions(){
+  const list = document.getElementById('exceptionList');
+  let items = allFlagged();
+  if(activePropFilter !== 'all'){ items = items.filter(e=>e.property===activePropFilter); }
+
+  if(items.length===0){
+    list.innerHTML = `<p style="color:var(--ink-soft); font-size:13.5px; padding:20px 0;">No flagged transactions for this filter — fully reconciled.</p>`;
+    return;
+  }
+
+  list.innerHTML = items.map((e, idx)=>{
+    const key = e.property+e.date+e.desc;
+    const isReviewed = reviewedSet.has(key);
+    return `
+    <div class="exception">
+      <div class="date">${e.date}</div>
+      <div>${propTag(e.property)}</div>
+      <div class="desc">
+        <div><strong>${e.category}</strong> — ${e.desc}</div>
+        <span class="reason">${e.flagReason}</span>
+      </div>
+      <div class="amt ${e.amount<0?'neg':'pos'} figure">${fmt(e.amount)}</div>
+      <div class="action">
+        <button class="stamp-btn ${isReviewed?'reviewed':''}" data-key="${key}">${isReviewed ? '✓ Reviewed' : 'Mark Reviewed'}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.stamp-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      reviewedSet.add(btn.dataset.key);
+      renderExceptions();
+    });
+  });
+}
+
+/* ---------------- OWNER STATEMENTS TAB ---------------- */
+let activeStatementProp = 'casitas';
+
+function renderPropSelect(){
+  const el = document.getElementById('propSelectStatements');
+  el.innerHTML = properties.map(p=>`
+    <div class="prop-card ${p.tier==='luxury'?'luxury':''} ${activeStatementProp===p.id?'active':''}" data-prop="${p.id}">
+      <div class="name">${p.name}</div>
+      <div class="type">${p.type}</div>
+      <div class="tier-tag">${p.tier==='luxury' ? 'Olympus Estates · Luxury' : 'OODA · Standard'}</div>
+    </div>
+  `).join('');
+  el.querySelectorAll('.prop-card').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      activeStatementProp = c.dataset.prop;
+      renderPropSelect();
+      renderStatement();
+    });
+  });
+}
+
+function renderStatement(){
+  const p = properties.find(pp=>pp.id===activeStatementProp);
+  const res = reservations.filter(r=>r.property===p.id);
+  const exp = expenses.filter(e=>e.property===p.id);
+  const rev = grossRevenue(p.id);
+  const platform = platformFeeTotal(p.id);
+  const mgmt = mgmtFee(p.id);
+  const flagged = flaggedForProp(p.id);
+  const net = netPayout(p.id);
+
+  const resRows = res.map(r=>{
+    const cleaning = exp.find(e=>e.link===r.id && e.category==='Cleaning Fee' && !e.flagged);
+    return `<tr>
+      <td>${r.id}</td>
+      <td>${r.checkin} \u2013 ${r.checkout}</td>
+      <td>${r.guest}</td>
+      <td class="num figure">${fmtPlain(r.gross)}</td>
+      <td class="linked-tag">${cleaning ? 'cleaning '+fmt(cleaning.amount)+' linked' : '\u2014'}</td>
+    </tr>`;
+  }).join('');
+
+  const expRows = exp.filter(e=>!e.flagged).map(e=>`
+    <tr>
+      <td>${e.date}</td>
+      <td>${e.category}</td>
+      <td>${e.desc}${e.link ? ` <span class="linked-tag">(${e.link})</span>`:''}</td>
+      <td class="num figure">${fmt(e.amount)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('statementBody').innerHTML = `
+    <div class="statement-head">
+      <div>
+        <div class="prop-name">${p.name}</div>
+        <div class="prop-meta">${p.type} — August 2026 Statement</div>
+      </div>
+      ${flagged.length===0
+        ? `<span class="stamp balanced">Balanced</span>`
+        : `<span class="stamp pending">Pending Review</span>`}
+    </div>
+
+    <h3 class="block-title">Reservation Revenue</h3>
+    <table class="ledger-table">
+      <thead><tr><th>Reservation</th><th>Stay</th><th>Guest</th><th class="num">Gross</th><th>Linked Expense</th></tr></thead>
+      <tbody>${resRows}
+        <tr class="total-row"><td colspan="3">Gross Revenue</td><td class="num figure">${fmtPlain(rev)}</td><td></td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="block-title">Itemized Deductions</h3>
+    <table class="ledger-table">
+      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>\u2014</td><td>Platform Fee</td><td>3% of gross booking revenue</td><td class="num figure">${fmt(-platform)}</td></tr>
+        ${expRows}
+        <tr><td>\u2014</td><td>Management Fee</td><td>${(p.mgmtRate*100).toFixed(0)}% of gross revenue</td><td class="num figure">${fmt(-mgmt)}</td></tr>
+      </tbody>
+    </table>
+
+    <div class="net-payout">
+      <span class="label">Net Owner Payout</span>
+      <span class="value figure">${fmtPlain(net)}</span>
+    </div>
+    ${flagged.length>0 ? `<div class="pending-note">${flagged.length} flagged transaction${flagged.length>1?'s':''} on this property must be resolved on the Reconciliation tab before this statement is finalized and sent to the owner.</div>` : ''}
+  `;
+}
+
+/* ---------------- CONTRIBUTION MARGIN TAB ---------------- */
+function renderMargin(){
+  const grid = document.getElementById('marginGrid');
+  const data = properties.map(p=>{
+    const cm = contributionMargin(p.id);
+    return {...p, ...cm};
+  });
+
+  grid.innerHTML = data.map(d=>`
+    <div class="margin-card ${d.tier==='luxury'?'luxury':''} ${d.pct<45?'low':''}">
+      <div class="name">${d.name}</div>
+      <div class="row"><span>Revenue</span><span class="figure">${fmtPlain(d.rev)}</span></div>
+      <div class="row"><span>Direct Costs</span><span class="figure">${fmt(-d.directCosts)}</span></div>
+      <div class="row strong"><span>Contribution Margin</span><span class="figure">${fmtPlain(d.cm)}</span></div>
+      <div class="pct figure">${d.pct.toFixed(1)}%</div>
+    </div>
+  `).join('');
+
+  const sorted = [...data].sort((a,b)=>b.pct-a.pct);
+  const maxPct = Math.max(...sorted.map(d=>d.pct));
+
+  document.getElementById('marginBars').innerHTML = sorted.map(d=>`
+    <div class="bar-row">
+      <div class="bar-label">${d.name}</div>
+      <div class="bar-track">
+        <div class="bar-fill ${d.tier==='luxury'?'luxury':(d.pct<45?'low':'')}" style="width:${(d.pct/maxPct*100).toFixed(1)}%"></div>
+      </div>
+      <div class="bar-val figure">${d.pct.toFixed(1)}%</div>
+    </div>
+  `).join('');
+
+  const lowest = sorted[sorted.length-1];
+  const highest = sorted[0];
+  const lowestFlags = flaggedForProp(lowest.id).length;
+
+  document.getElementById('marginInsight').innerHTML = `
+    <span class="tag">Insight</span>
+    ${lowest.name}'s contribution margin trails the portfolio by ${(highest.pct-lowest.pct).toFixed(1)} points, currently the lowest of the four properties.
+    ${lowestFlags>0 ? `Part of the gap traces to a flagged, likely-misassigned expense on this property — worth resolving on the Reconciliation tab before locking in next cycle's pricing or cost decisions.` : `Worth a closer look at direct costs before next cycle's owner conversation.`}
+    ${highest.name} is currently the strongest performer at ${highest.pct.toFixed(1)}%, a useful benchmark when discussing cleaning and turnover costs across the standard-tier properties.
+  `;
+}
+
+/* ---------------- INIT ---------------- */
+renderKPIs();
+renderChips();
+renderExceptions();
+renderPropSelect();
+renderStatement();
+renderMargin();
+</script>
+</body>
+</html>
